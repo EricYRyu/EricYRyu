@@ -1,0 +1,76 @@
+<div align="center">
+
+# Eric Ryu
+
+**Product Manager · Data Scientist · Builder**
+
+*I build tools that solve real problems — where product thinking meets data and code.*
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=flat-square&logo=linkedin&logoColor=white)](https://linkedin.com/in/EricYRyu)
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-ffdd00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/EricYRyu)
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-30363D?style=flat-square&logo=github-sponsors&logoColor=pink)](https://github.com/sponsors/EricYRyu)
+
+</div>
+
+---
+
+## About Me
+
+PM who codes. I use data to validate decisions and ship tools to test hypotheses faster.
+My projects sit at the intersection of **product thinking**, **data analysis**, and **real-world utility** — built to be actually used, not just demo'd.
+
+---
+
+## Featured Projects
+
+### 💰 [SpendSight](./spendSight) — Personal Finance Analyzer
+
+> *Stop wondering where your money went.*
+
+Upload any bank or credit card CSV export and instantly see:
+- Spending broken down by category with trend analysis
+- Month-over-month comparisons and savings rate tracking
+- 3-month spending forecast using exponential smoothing
+- Automatic anomaly detection for unusual transactions
+
+**Stack:** Python · Pandas · Plotly · Streamlit · Scikit-learn · Statsmodels
+**Deploy:** One-click to [Streamlit Community Cloud](https://streamlit.io/cloud) (free)
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://streamlit.io/cloud)
+
+---
+
+## Skills
+
+| Domain | Tools & Methods |
+|--------|----------------|
+| **Product** | Roadmapping · A/B Testing · User Research · OKRs · PRDs |
+| **Data Science** | Python · Pandas · Scikit-learn · Statsmodels · Plotly |
+| **Engineering** | Streamlit · FastAPI · SQL · Git · Docker |
+| **Analytics** | Cohort Analysis · Funnel Analysis · Statistical Significance Testing |
+
+---
+
+## GitHub Stats
+
+<div align="center">
+
+[![GitHub Stats](https://github-readme-stats.vercel.app/api?username=EricYRyu&show_icons=true&theme=minimal&hide_border=true&count_private=true)](https://github.com/EricYRyu)
+[![Top Languages](https://github-readme-stats.vercel.app/api/top-langs/?username=EricYRyu&layout=compact&theme=minimal&hide_border=true)](https://github.com/EricYRyu)
+
+</div>
+
+---
+
+## Support My Work
+
+If my tools have saved you time or money, a coffee goes a long way ☕
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Support%20Open%20Source-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/EricYRyu)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Sponsor%20Me-pink?style=for-the-badge&logo=github-sponsors)](https://github.com/sponsors/EricYRyu)
+
+---
+
+<div align="center">
+<sub>Built with ☕ and product intuition</sub>
+</div>
