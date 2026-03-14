@@ -23,18 +23,25 @@ My projects sit at the intersection of **product thinking**, **data analysis**, 
 
 ## Featured Projects
 
-### 💰 [SpendSight](./spendSight) — Personal Finance Analyzer
+### 🧮 [W-2 Salary Calculator](./w2_calculator) — Take-Home Pay Calculator
 
-> *Stop wondering where your money went.*
+> *Know exactly what lands in your bank account before you accept that offer.*
 
-Upload any bank or credit card CSV export and instantly see:
-- Spending broken down by category with trend analysis
-- Month-over-month comparisons and savings rate tracking
-- 3-month spending forecast using exponential smoothing
-- Automatic anomaly detection for unusual transactions
+Compute your true net pay from gross W-2 wages, with full support for:
+- **Federal income tax** — 2025 & 2026 brackets, all filing statuses, OBBBA provisions
+- **FICA** — Social Security (capped at $184,500 in 2026) + Medicare + 0.9% surtax
+- **All 50 states + DC** — graduated, flat, and no-tax states
+- **Retirement accounts** — Traditional & Roth 401(k) / IRA with 2026 limits, catch-up rules
+- **Military retirement** — High-3, BRS, Final Pay, REDUX; SBP; CRDP/CRSC
+- **VA disability compensation** — 2026 rates (2.8% COLA), scraped & cached from VA.gov
 
-**Stack:** Python · Pandas · Plotly · Streamlit · Scikit-learn · Statsmodels
-**Deploy:** One-click to [Streamlit Community Cloud](https://streamlit.io/cloud) (free)
+**Stack:** Python · Streamlit · Plotly · Pandas · BeautifulSoup4
+**Run locally:**
+```bash
+cd w2_calculator
+pip install -r requirements.txt
+streamlit run app.py
+```
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://streamlit.io/cloud)
 

@@ -1,0 +1,109 @@
+{
+  "2026": {
+    "scraped_at": "2025-12-01",
+    "cola_pct": 2.8,
+    "source": "VA.gov official 2.8% COLA effective December 1, 2025",
+    "rates": {
+      "10": {
+        "no_dependents": 180.42,
+        "with_spouse": 225.34,
+        "with_spouse_child": 238.97,
+        "no_spouse_one_child": 201.41,
+        "no_spouse_two_children": 224.88,
+        "no_spouse_three_children": 246.74,
+        "add_per_child": 23.47,
+        "add_spouse_aid": 49.88
+      },
+      "20": {
+        "no_dependents": 356.66,
+        "with_spouse": 422.9,
+        "with_spouse_child": 443.36,
+        "no_spouse_one_child": 392.16,
+        "no_spouse_two_children": 427.99,
+        "no_spouse_three_children": 462.21,
+        "add_per_child": 35.66,
+        "add_spouse_aid": 49.88
+      },
+      "30": {
+        "no_dependents": 552.47,
+        "with_spouse": 640.35,
+        "with_spouse_child": 669.5,
+        "no_spouse_one_child": 591.97,
+        "no_spouse_two_children": 636.03,
+        "no_spouse_three_children": 677.45,
+        "add_per_child": 43.47,
+        "add_spouse_aid": 49.88
+      },
+      "40": {
+        "no_dependents": 795.84,
+        "with_spouse": 903.94,
+        "with_spouse_child": 940.36,
+        "no_spouse_one_child": 842.68,
+        "no_spouse_two_children": 893.04,
+        "no_spouse_three_children": 941.78,
+        "add_per_child": 51.39,
+        "add_spouse_aid": 49.88
+      },
+      "50": {
+        "no_dependents": 1132.9,
+        "with_spouse": 1260.7,
+        "with_spouse_child": 1305.58,
+        "no_spouse_one_child": 1189.88,
+        "no_spouse_two_children": 1245.82,
+        "no_spouse_three_children": 1300.15,
+        "add_per_child": 56.39,
+        "add_spouse_aid": 49.88
+      },
+      "60": {
+        "no_dependents": 1435.02,
+        "with_spouse": 1582.24,
+        "with_spouse_child": 1635.05,
+        "no_spouse_one_child": 1498.15,
+        "no_spouse_two_children": 1561.29,
+        "no_spouse_three_children": 1622.8,
+        "add_per_child": 63.13,
+        "add_spouse_aid": 49.88
+      },
+      "70": {
+        "no_dependents": 1808.45,
+        "with_spouse": 1974.5,
+        "with_spouse_child": 2035.74,
+        "no_spouse_one_child": 1880.21,
+        "no_spouse_two_children": 1950.36,
+        "no_spouse_three_children": 2018.9,
+        "add_per_child": 70.18,
+        "add_spouse_aid": 49.88
+      },
+      "80": {
+        "no_dependents": 2102.15,
+        "with_spouse": 2286.36,
+        "with_spouse_child": 2355.54,
+        "no_spouse_one_child": 2181.99,
+        "no_spouse_two_children": 2259.18,
+        "no_spouse_three_children": 2334.75,
+        "add_per_child": 77.79,
+        "add_spouse_aid": 49.88
+      },
+      "90": {
+        "no_dependents": 2362.3,
+        "with_spouse": 2564.65,
+        "with_spouse_child": 2641.54,
+        "no_spouse_one_child": 2449.41,
+        "no_spouse_two_children": 2534.45,
+        "no_spouse_three_children": 2617.87,
+        "add_per_child": 85.05,
+        "add_spouse_aid": 49.88
+      },
+      "100": {
+        "no_dependents": 3842.51,
+        "with_spouse": 4056.74,
+        "with_spouse_child": 4175.66,
+        "no_spouse_one_child": 3969.48,
+        "no_spouse_two_children": 4087.92,
+        "no_spouse_three_children": 4206.37,
+        "add_per_child": 118.67,
+        "add_spouse_aid": 200.76
+      }
+    }
+  }
+}
