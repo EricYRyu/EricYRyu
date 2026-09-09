@@ -19,6 +19,45 @@ from bs4 import BeautifulSoup
 
 _CACHE_PATH = Path(__file__).parent.parent / "data" / "va_rates_cache.json"
 
+# Seed 2025 rates (official VA.gov rates, effective Dec 1, 2024)
+_SEED_2025: dict = {
+    "scraped_at": "2024-12-01",
+    "cola_pct": 2.5,
+    "source": "VA.gov official 2025 rates effective December 1, 2024",
+    "rates": {
+        "10": {"no_dependents": 175.51, "with_spouse": 219.20, "with_spouse_child": 232.46,
+               "no_spouse_one_child": 195.92, "no_spouse_two_children": 218.75,
+               "no_spouse_three_children": 240.02, "add_per_child": 22.83, "add_spouse_aid": 48.52},
+        "20": {"no_dependents": 346.95, "with_spouse": 411.38, "with_spouse_child": 431.28,
+               "no_spouse_one_child": 381.48, "no_spouse_two_children": 416.33,
+               "no_spouse_three_children": 449.62, "add_per_child": 34.69, "add_spouse_aid": 48.52},
+        "30": {"no_dependents": 537.42, "with_spouse": 622.91, "with_spouse_child": 651.26,
+               "no_spouse_one_child": 575.85, "no_spouse_two_children": 618.71,
+               "no_spouse_three_children": 659.00, "add_per_child": 42.29, "add_spouse_aid": 48.52},
+        "40": {"no_dependents": 774.16, "with_spouse": 879.32, "with_spouse_child": 914.75,
+               "no_spouse_one_child": 819.73, "no_spouse_two_children": 868.72,
+               "no_spouse_three_children": 916.13, "add_per_child": 49.99, "add_spouse_aid": 48.52},
+        "50": {"no_dependents": 1102.04, "with_spouse": 1226.36, "with_spouse_child": 1270.02,
+               "no_spouse_one_child": 1157.47, "no_spouse_two_children": 1211.89,
+               "no_spouse_three_children": 1264.74, "add_per_child": 54.85, "add_spouse_aid": 48.52},
+        "60": {"no_dependents": 1395.93, "with_spouse": 1539.14, "with_spouse_child": 1590.52,
+               "no_spouse_one_child": 1457.34, "no_spouse_two_children": 1518.76,
+               "no_spouse_three_children": 1578.60, "add_per_child": 61.41, "add_spouse_aid": 48.52},
+        "70": {"no_dependents": 1759.19, "with_spouse": 1920.72, "with_spouse_child": 1980.29,
+               "no_spouse_one_child": 1829.00, "no_spouse_two_children": 1897.24,
+               "no_spouse_three_children": 1963.91, "add_per_child": 68.27, "add_spouse_aid": 48.52},
+        "80": {"no_dependents": 2044.89, "with_spouse": 2224.09, "with_spouse_child": 2291.38,
+               "no_spouse_one_child": 2122.56, "no_spouse_two_children": 2197.65,
+               "no_spouse_three_children": 2271.16, "add_per_child": 75.67, "add_spouse_aid": 48.52},
+        "90": {"no_dependents": 2297.96, "with_spouse": 2494.80, "with_spouse_child": 2569.59,
+               "no_spouse_one_child": 2382.69, "no_spouse_two_children": 2465.42,
+               "no_spouse_three_children": 2546.57, "add_per_child": 82.73, "add_spouse_aid": 48.52},
+        "100": {"no_dependents": 3737.85, "with_spouse": 3946.25, "with_spouse_child": 4061.93,
+                "no_spouse_one_child": 3861.36, "no_spouse_two_children": 3976.58,
+                "no_spouse_three_children": 4091.80, "add_per_child": 115.44, "add_spouse_aid": 195.29},
+    },
+}
+
 # Seed 2026 rates (official 2.8% COLA from 2025 base)
 # Source: VA.gov compensation rates page, effective Dec 1, 2025
 # Full tables include: 10–100% (in 10% increments) × dependency status
@@ -156,10 +195,16 @@ def _save_cache(cache: dict) -> None:
 
 
 def _ensure_seed() -> dict:
-    """Ensure the 2026 seed data is in the cache file."""
+    """Ensure the 2025 and 2026 seed data are in the cache file."""
     cache = _load_cache()
+    changed = False
+    if "2025" not in cache:
+        cache["2025"] = _SEED_2025
+        changed = True
     if "2026" not in cache:
         cache["2026"] = _SEED_2026
+        changed = True
+    if changed:
         _save_cache(cache)
     return cache
 

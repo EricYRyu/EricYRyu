@@ -23,6 +23,7 @@ from src.military import (
     BRANCHES,
     compute_brs,
     compute_concurrent_receipt,
+    compute_disability_retirement,
     compute_final_pay,
     compute_high3,
     compute_redux,
@@ -259,108 +260,183 @@ mil_result = None
 va_monthly = 0.0
 va_year = tax_year
 va_note = ""
+receipt = None
+is_combat = False
 
 if military_enabled:
     st.subheader("3. Military Retirement & VA")
 
+    import datetime
+
     ret_system = st.radio(
         "Retirement System",
-        options=["High-3", "BRS", "Final Pay", "REDUX"],
+        options=["High-3", "BRS", "Final Pay", "REDUX", "Disability (Ch. 61)"],
         horizontal=True,
         help=(
             "High-3 / BRS for most modern service members. "
             "Final Pay for entrants before Sep 8, 1980. "
-            "REDUX is rare (requires $30K CSB election at 15 YOS)."
+            "REDUX is rare (requires $30K CSB election at 15 YOS). "
+            "Disability (Ch. 61) for members separated for unfitting disability (any YOS)."
         ),
     )
 
-    col_grade, col_yos, col_branch = st.columns(3)
-    with col_grade:
-        grade_options = (
-            [f"E-{i}" for i in range(1, 10)]
-            + [f"W-{i}" for i in range(1, 6)]
-            + [f"O-{i}" for i in range(1, 11)]
-        )
-        grade = st.selectbox("Pay Grade", grade_options, index=15)  # O-5 default
+    grade_options = (
+        [f"E-{i}" for i in range(1, 10)]
+        + [f"W-{i}" for i in range(1, 6)]
+        + [f"O-{i}" for i in range(1, 11)]
+    )
 
-    with col_yos:
-        years_served = st.number_input(
-            "Years of Service", min_value=1, max_value=40, value=20
+    # Disability retirement uses date inputs for automatic YOS calculation
+    if ret_system == "Disability (Ch. 61)":
+        st.info(
+            "Chapter 61 disability retirement: pay = max(disability% × high-3, "
+            "longevity formula). Fully non-taxable under IRC §104(a)(4). "
+            "VA compensation offsets DoD pay dollar-for-dollar for < 20-year retirees "
+            "(CRSC restores the offset for combat-related disabilities)."
         )
-
-    with col_branch:
-        branch = st.selectbox("Branch", BRANCHES, index=0)
-
-    # Compute average monthly base pay for the 3 high years (rough: use current grade)
-    current_monthly = get_base_pay(grade, years_served)
-    col_hp, col_cur = st.columns(2)
-    with col_hp:
-        avg_high3_monthly = st.number_input(
-            "Avg Monthly Basic Pay (High-3)",
-            min_value=0.0, max_value=30_000.0,
-            value=round(current_monthly, 2),
-            step=50.0, format="%.2f",
-            help=(
-                f"Auto-filled from 2026 DFAS pay table for {grade} at {years_served} YOS. "
-                "Adjust if your actual high-3 average differs."
-            ),
-        )
-    with col_cur:
-        st.metric(
-            f"2026 Monthly Basic Pay ({grade}, {years_served} YOS)",
-            _fmt(current_monthly, 2),
-        )
-
-    # System-specific inputs
-    if ret_system == "BRS":
-        col_tsp, col_cp, col_comp = st.columns(3)
-        with col_tsp:
-            member_tsp_pct = st.slider(
-                "TSP Contribution %", min_value=0, max_value=100, value=5,
-                help="Contribute ≥5% to get maximum government match (up to 5%).",
+        col_dos, col_dor = st.columns(2)
+        with col_dos:
+            dos = st.date_input(
+                "Date of Service Entry (DoS)",
+                value=datetime.date(2000, 1, 1),
+                min_value=datetime.date(1960, 1, 1),
+                max_value=datetime.date.today(),
+                help="Date you entered active duty.",
             )
-        with col_cp:
-            cont_pay_multiplier = st.number_input(
-                "Continuation Pay Multiplier (at 12 YOS)",
-                min_value=0.5, max_value=13.0, value=2.5, step=0.5,
-                help="Active duty: 2.5×–13× monthly base pay. Reserve: 0.5×–6×.",
+        with col_dor:
+            dor = st.date_input(
+                "Date of Retirement (DoR)",
+                value=datetime.date(2010, 1, 1),
+                min_value=datetime.date(1960, 1, 1),
+                max_value=datetime.date.today(),
+                help="Date you were separated / retired.",
             )
-        with col_comp:
-            base_at_12 = get_base_pay(grade, 12)
-            st.metric("Est. Base Pay at 12 YOS", _fmt(base_at_12, 2))
-            monthly_at_12_yos = st.number_input(
-                "Monthly Base Pay at 12 YOS",
-                min_value=0.0, max_value=20_000.0,
-                value=round(base_at_12, 2),
+        years_served_raw = max(0.0, (dor - dos).days / 365.25)
+        years_served = years_served_raw
+        st.caption(
+            f"Calculated YOS: **{years_served_raw:.2f} years** "
+            f"({dos.strftime('%b %d, %Y')} → {dor.strftime('%b %d, %Y')})"
+        )
+
+        col_grade_d, col_branch_d, col_dod_pct = st.columns(3)
+        with col_grade_d:
+            grade = st.selectbox("Pay Grade at Retirement", grade_options,
+                                 index=grade_options.index("O-3") if "O-3" in grade_options else 12)
+        with col_branch_d:
+            branch = st.selectbox("Branch", BRANCHES, index=0)
+        with col_dod_pct:
+            dod_disability_pct = st.select_slider(
+                "DoD Combined Disability Rating (%)",
+                options=list(range(0, 110, 10)),
+                value=70,
+                help="The DoD-rated combined disability percentage from IDES/LDES.",
+            )
+
+        current_monthly = get_base_pay(grade, int(years_served_raw))
+        col_hp_d, col_cur_d = st.columns(2)
+        with col_hp_d:
+            avg_high3_monthly = st.number_input(
+                "Avg Monthly Basic Pay (High-3, at retirement)",
+                min_value=0.0, max_value=30_000.0,
+                value=round(current_monthly, 2),
                 step=50.0, format="%.2f",
+                help="Average of the 3 highest years' monthly basic pay. "
+                     "Auto-filled from 2026 DFAS table — adjust if your DoR was in a prior year.",
             )
-        mil_result = compute_brs(
-            years_served, avg_high3_monthly,
-            member_tsp_pct=member_tsp_pct,
-            continuation_pay_multiplier=cont_pay_multiplier,
-            monthly_base_at_12_years=monthly_at_12_yos,
+        with col_cur_d:
+            st.metric(
+                f"2026 Table: {grade} at {int(years_served_raw)} YOS",
+                _fmt(current_monthly, 2),
+            )
+
+        mil_result = compute_disability_retirement(
+            disability_pct=dod_disability_pct,
+            years_served=years_served_raw,
+            avg_high3_monthly=avg_high3_monthly,
         )
 
-    elif ret_system == "High-3":
-        mil_result = compute_high3(years_served, avg_high3_monthly)
+    else:
+        col_grade, col_yos, col_branch = st.columns(3)
+        with col_grade:
+            grade = st.selectbox("Pay Grade", grade_options, index=15)  # O-5 default
 
-    elif ret_system == "Final Pay":
-        final_monthly = st.number_input(
-            "Final Month's Basic Pay",
-            min_value=0.0, max_value=30_000.0,
-            value=round(current_monthly, 2),
-            step=50.0, format="%.2f",
-            help="Your actual basic pay in the final month of service.",
-        )
-        mil_result = compute_final_pay(years_served, final_monthly)
+        with col_yos:
+            years_served = st.number_input(
+                "Years of Service", min_value=1, max_value=40, value=20
+            )
 
-    elif ret_system == "REDUX":
-        col_csb, col_age_redux = st.columns(2)
-        with col_csb:
-            took_csb = st.checkbox("Elected $30K Career Status Bonus at 15 YOS", value=True)
-        with col_age_redux:
-            redux_age = st.number_input("Current Age", min_value=18, max_value=80, value=age)
-        mil_result = compute_redux(years_served, avg_high3_monthly, took_csb, redux_age)
+        with col_branch:
+            branch = st.selectbox("Branch", BRANCHES, index=0)
+
+        current_monthly = get_base_pay(grade, years_served)
+        col_hp, col_cur = st.columns(2)
+        with col_hp:
+            avg_high3_monthly = st.number_input(
+                "Avg Monthly Basic Pay (High-3)",
+                min_value=0.0, max_value=30_000.0,
+                value=round(current_monthly, 2),
+                step=50.0, format="%.2f",
+                help=(
+                    f"Auto-filled from 2026 DFAS pay table for {grade} at {years_served} YOS. "
+                    "Adjust if your actual high-3 average differs."
+                ),
+            )
+        with col_cur:
+            st.metric(
+                f"2026 Monthly Basic Pay ({grade}, {years_served} YOS)",
+                _fmt(current_monthly, 2),
+            )
+
+        # System-specific inputs
+        if ret_system == "BRS":
+            col_tsp, col_cp, col_comp = st.columns(3)
+            with col_tsp:
+                member_tsp_pct = st.slider(
+                    "TSP Contribution %", min_value=0, max_value=100, value=5,
+                    help="Contribute ≥5% to get maximum government match (up to 5%).",
+                )
+            with col_cp:
+                cont_pay_multiplier = st.number_input(
+                    "Continuation Pay Multiplier (at 12 YOS)",
+                    min_value=0.5, max_value=13.0, value=2.5, step=0.5,
+                    help="Active duty: 2.5×–13× monthly base pay. Reserve: 0.5×–6×.",
+                )
+            with col_comp:
+                base_at_12 = get_base_pay(grade, 12)
+                st.metric("Est. Base Pay at 12 YOS", _fmt(base_at_12, 2))
+                monthly_at_12_yos = st.number_input(
+                    "Monthly Base Pay at 12 YOS",
+                    min_value=0.0, max_value=20_000.0,
+                    value=round(base_at_12, 2),
+                    step=50.0, format="%.2f",
+                )
+            mil_result = compute_brs(
+                years_served, avg_high3_monthly,
+                member_tsp_pct=member_tsp_pct,
+                continuation_pay_multiplier=cont_pay_multiplier,
+                monthly_base_at_12_years=monthly_at_12_yos,
+            )
+
+        elif ret_system == "High-3":
+            mil_result = compute_high3(years_served, avg_high3_monthly)
+
+        elif ret_system == "Final Pay":
+            final_monthly = st.number_input(
+                "Final Month's Basic Pay",
+                min_value=0.0, max_value=30_000.0,
+                value=round(current_monthly, 2),
+                step=50.0, format="%.2f",
+                help="Your actual basic pay in the final month of service.",
+            )
+            mil_result = compute_final_pay(years_served, final_monthly)
+
+        elif ret_system == "REDUX":
+            col_csb, col_age_redux = st.columns(2)
+            with col_csb:
+                took_csb = st.checkbox("Elected $30K Career Status Bonus at 15 YOS", value=True)
+            with col_age_redux:
+                redux_age = st.number_input("Current Age", min_value=18, max_value=80, value=age)
+            mil_result = compute_redux(years_served, avg_high3_monthly, took_csb, redux_age)
 
     # SBP
     sbp_elected = st.checkbox("Elect Survivor Benefit Plan (SBP)?", value=False,
@@ -412,17 +488,31 @@ if military_enabled:
             # CRDP / CRSC
             if mil_result:
                 annual_ret = mil_result.get("annual_retired_pay") or mil_result.get("annual_pension", 0)
+                is_disability_sys = mil_result.get("system") == "Disability (Ch. 61)"
                 col_cc = st.columns(2)
                 with col_cc[0]:
                     is_combat = st.checkbox("Disability is combat-related? (CRSC eligible)")
                 receipt = compute_concurrent_receipt(
-                    annual_ret, va_monthly, va_rating, is_combat
+                    annual_ret, va_monthly, va_rating, is_combat,
+                    years_served=years_served,
+                    is_disability_retirement=is_disability_sys,
                 )
                 with col_cc[1]:
                     if receipt["eligible_crdp"]:
-                        st.success(f"CRDP eligible (rating ≥ 50%). Total: {_fmt(receipt['crdp_annual_total'])}/yr")
+                        st.success(
+                            f"CRDP eligible (20+ yrs & rating ≥ 50%). "
+                            f"Total: {_fmt(receipt['crdp_annual_total'])}/yr"
+                        )
+                    elif years_served < 20:
+                        st.info(
+                            f"CRDP not available (< 20 yrs service). "
+                            f"VA offsets DoD pay. Effective total: {_fmt(receipt['crdp_annual_total'])}/yr"
+                        )
                     if receipt["eligible_crsc"]:
-                        st.success(f"CRSC eligible. Est. total: {_fmt(receipt['crsc_annual_total'])}/yr")
+                        st.success(
+                            f"CRSC eligible (combat-related). "
+                            f"Est. total: {_fmt(receipt['crsc_annual_total'])}/yr (DoD + VA, non-taxable)"
+                        )
         else:
             st.warning(va_note)
             va_enabled = False
@@ -658,6 +748,7 @@ if military_enabled and mil_result:
     st.divider()
     st.subheader("Military Retirement Summary")
     sys_name = mil_result["system"]
+    is_disability_sys = sys_name == "Disability (Ch. 61)"
 
     if sys_name == "BRS":
         col_m1, col_m2, col_m3, col_m4 = st.columns(4)
@@ -667,6 +758,29 @@ if military_enabled and mil_result:
         col_m4.metric(
             "Cont. Pay (one-time)",
             _fmt(mil_result["continuation_pay_lump_sum"]),
+        )
+    elif is_disability_sys:
+        col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+        annual_ret = mil_result.get("annual_retired_pay", 0)
+        monthly_ret = mil_result.get("monthly_retired_pay", 0)
+        col_m1.metric(
+            f"DoD Disability Pay ({mil_result['disability_pct']*100:.0f}%)",
+            _fmt(mil_result["disability_monthly"], 2),
+            delta="Non-taxable IRC §104(a)(4)",
+            delta_color="off",
+        )
+        col_m2.metric("Annual DoD Disability Pay", _fmt(annual_ret))
+        col_m3.metric(
+            f"Method Used",
+            mil_result["method_used"].capitalize(),
+        )
+        col_m4.metric(
+            f"Disability vs Longevity",
+            f"{_fmt(mil_result['disability_monthly'], 2)} / {_fmt(mil_result['longevity_monthly'], 2)}",
+        )
+        st.success(
+            f"DoD disability retirement pay is **fully non-taxable** (IRC §104(a)(4)). "
+            f"It does NOT appear on your W-2."
         )
     else:
         col_m1, col_m2 = st.columns(2)
@@ -680,7 +794,7 @@ if military_enabled and mil_result:
 
     st.caption(mil_result.get("notes", ""))
 
-    if sbp_elected and sbp_result:
+    if sbp_elected and sbp_result and not is_disability_sys:
         with st.expander("Survivor Benefit Plan (SBP) Details"):
             col_s1, col_s2, col_s3 = st.columns(3)
             col_s1.metric("Monthly Premium", _fmt(sbp_result["premium_monthly"], 2))
@@ -691,14 +805,53 @@ if military_enabled and mil_result:
         st.divider()
         annual_ret = mil_result.get("annual_retired_pay") or mil_result.get("annual_pension", 0)
         va_annual = va_monthly * 12
-        total_mil = annual_ret + va_annual
-        col_t1, col_t2, col_t3 = st.columns(3)
-        col_t1.metric("Military Retired Pay", _fmt(annual_ret))
-        col_t2.metric("VA Disability (non-taxable)", _fmt(va_annual))
-        col_t3.metric("Total Military Compensation", _fmt(total_mil))
 
-        full_total = result["net_annual"] + va_annual + annual_ret
-        st.success(f"Total annual income (W-2 net + retired pay + VA): **{_fmt(full_total)}**")
+        if is_disability_sys and years_served < 20:
+            # VA offsets DoD disability pay for < 20-year retirees
+            # Effective receipt = max(DoD pay, VA pay) without CRSC
+            effective_dod = max(0.0, annual_ret - va_annual)
+            effective_total_no_crsc = effective_dod + va_annual  # = max(dod, va)
+
+            col_t1, col_t2, col_t3 = st.columns(3)
+            col_t1.metric("DoD Disability Pay (gross)", _fmt(annual_ret),
+                          delta="Non-taxable", delta_color="off")
+            col_t2.metric("VA Compensation", _fmt(va_annual),
+                          delta="Non-taxable, offsets DoD", delta_color="off")
+            col_t3.metric("Effective Total (DoD + VA, no CRSC)", _fmt(max(annual_ret, va_annual)))
+
+            st.warning(
+                f"Without CRSC: VA pay offsets DoD disability pay dollar-for-dollar. "
+                f"You effectively receive the higher of the two: "
+                f"**{_fmt(max(annual_ret, va_annual))}/yr** non-taxable."
+            )
+
+            if receipt is not None and receipt["eligible_crsc"]:
+                crsc_total = receipt["crsc_annual_total"]
+                col_c1, col_c2 = st.columns(2)
+                col_c1.metric("With CRSC: DoD Pay", _fmt(annual_ret), delta="Non-taxable", delta_color="off")
+                col_c2.metric("With CRSC: VA Pay (restored)", _fmt(va_annual), delta="Non-taxable", delta_color="off")
+                st.success(
+                    f"With CRSC (combat-related): BOTH DoD disability pay AND VA compensation received. "
+                    f"Total non-taxable military income: **{_fmt(crsc_total)}/yr**"
+                )
+                full_total_crsc = result["net_annual"] + crsc_total
+                st.success(
+                    f"Grand total WITH CRSC (W-2 net + DoD + VA): **{_fmt(full_total_crsc)}/yr**"
+                )
+
+            full_total = result["net_annual"] + max(annual_ret, va_annual)
+            st.info(f"Grand total WITHOUT CRSC (W-2 net + effective military): **{_fmt(full_total)}/yr**")
+
+        else:
+            # 20+ year retirees: CRDP may apply; or longevity retirement
+            total_mil = annual_ret + va_annual
+            col_t1, col_t2, col_t3 = st.columns(3)
+            col_t1.metric("Military Retired Pay", _fmt(annual_ret))
+            col_t2.metric("VA Disability (non-taxable)", _fmt(va_annual))
+            col_t3.metric("Total Military Compensation", _fmt(total_mil))
+
+            full_total = result["net_annual"] + va_annual + annual_ret
+            st.success(f"Total annual income (W-2 net + retired pay + VA): **{_fmt(full_total)}**")
 
 # ---------------------------------------------------------------------------
 # Roth vs Traditional comparison

@@ -324,6 +324,69 @@ def compute_sbp(
 
 
 # ---------------------------------------------------------------------------
+# Chapter 61 Disability Retirement
+# ---------------------------------------------------------------------------
+
+def compute_disability_retirement(
+    disability_pct: float,
+    years_served: float,
+    avg_high3_monthly: float,
+) -> dict:
+    """
+    Chapter 61 disability retirement (10 USC §1201 / §1204).
+
+    DoD disability pay = max(
+        disability_pct × avg_high3_monthly,       # disability method
+        2.5% × years × avg_high3_monthly          # longevity method (High-3)
+    )
+    Cap: 75% of avg high-3.
+
+    Fully non-taxable under IRC §104(a)(4).
+    Available to service members separated for unfitting disability (any YOS).
+
+    For members with < 20 YOS: VA compensation offsets DoD disability pay
+    dollar-for-dollar (no CRDP available). CRSC can restore the offset if
+    the disability is combat-related.
+
+    Args:
+        disability_pct:     DoD combined disability rating (0-100 scale OR 0.0-1.0)
+        years_served:       actual years of service at retirement
+        avg_high3_monthly:  average of 3 highest years' monthly basic pay
+    """
+    if disability_pct > 1.0:
+        disability_pct = disability_pct / 100.0
+    disability_pct = min(disability_pct, 0.75)  # statutory 75% cap
+
+    disability_monthly = disability_pct * avg_high3_monthly
+
+    longevity_pct = min(0.025 * years_served, 0.75)
+    longevity_monthly = longevity_pct * avg_high3_monthly
+
+    use_method = "disability" if disability_monthly >= longevity_monthly else "longevity"
+    monthly_retired = max(disability_monthly, longevity_monthly)
+    annual_retired = monthly_retired * 12
+
+    return {
+        "system": "Disability (Ch. 61)",
+        "disability_pct": disability_pct,
+        "longevity_pct": longevity_pct,
+        "method_used": use_method,
+        "disability_monthly": round(disability_monthly, 2),
+        "longevity_monthly": round(longevity_monthly, 2),
+        "monthly_retired_pay": round(monthly_retired, 2),
+        "annual_retired_pay": round(annual_retired, 2),
+        "is_taxable": False,
+        "notes": (
+            f"Disability method: {disability_pct*100:.0f}% x high-3 = "
+            f"${disability_monthly:,.2f}/mo. "
+            f"Longevity method: {longevity_pct*100:.1f}% x high-3 = "
+            f"${longevity_monthly:,.2f}/mo. "
+            f"Using {use_method} method. Non-taxable: IRC §104(a)(4)."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Concurrent Receipt: CRDP vs CRSC
 # ---------------------------------------------------------------------------
 
@@ -332,48 +395,56 @@ def compute_concurrent_receipt(
     va_monthly_compensation: float,
     va_rating: int,
     is_combat_related: bool = False,
+    years_served: float = 0,
+    is_disability_retirement: bool = False,
 ) -> dict:
     """
     Compute concurrent receipt options.
 
     CRDP (Concurrent Retirement and Disability Pay):
-      - Available to retirees with 20+ years and VA rating ≥ 50%.
+      - Requires 20+ years of service AND VA rating ≥ 50%.
       - Restores retired pay that was previously offset dollar-for-dollar by VA pay.
       - Under CRDP, veteran receives BOTH full military retirement AND full VA compensation.
 
     CRSC (Combat-Related Special Compensation):
       - Alternative to CRDP for combat-related disabilities.
       - Non-taxable (VA compensation rates, not taxable like retired pay).
-      - Typically better if retired pay was significantly offset.
+      - Available to < 20-year disability retirees with combat-related disability.
+
+    For Chapter 61 (< 20 YOS) disability retirees without CRSC:
+      - VA offsets DoD disability pay dollar-for-dollar.
+      - Effective total income = higher of (DoD disability pay, VA pay).
 
     Returns comparison of both options.
     """
     va_annual = va_monthly_compensation * 12
-    eligible_crdp = va_rating >= 50
+    eligible_crdp = years_served >= 20 and va_rating >= 50
 
     if eligible_crdp:
-        # CRDP: receive full retired pay + full VA (no offset)
         crdp_total = annual_retired_pay + va_annual
-        # Previously, DoD offset retired pay by VA amount. CRDP eliminates that.
         crdp_notes = (
-            "CRDP restores full military retired pay (taxable). "
-            "Plus full VA disability (non-taxable)."
+            "CRDP: full military retired pay (taxable) + full VA disability (non-taxable). "
+            "No offset."
         )
     else:
-        crdp_total = annual_retired_pay  # VA pay alone if <50%
-        crdp_notes = "CRDP requires VA rating ≥ 50%."
+        if years_served < 20:
+            crdp_total = max(annual_retired_pay, va_annual)
+            crdp_notes = (
+                "CRDP requires 20+ years of service. "
+                "VA offsets DoD disability pay dollar-for-dollar — "
+                "effective total = higher of the two."
+            )
+        else:
+            crdp_total = annual_retired_pay
+            crdp_notes = "CRDP requires VA rating ≥ 50%."
 
     if is_combat_related and va_rating >= 10:
-        # CRSC: receive non-taxable payment up to retired pay amount
-        # Net retired pay after CRSC election: full retired pay - VA offset + CRSC
-        # Simplified: total income = retired pay + CRSC (non-taxable) - offset
-        # In practice CRSC amount ≈ min(retired_pay, va_compensation) for combat portion
-        crsc_monthly = va_monthly_compensation  # simplified: full VA amount as CRSC
-        crsc_annual = crsc_monthly * 12
-        # Retired pay is NOT offset under CRSC — but this is complex; show estimate
+        crsc_annual = va_annual
         crsc_total = annual_retired_pay + crsc_annual
         crsc_notes = (
-            "CRSC: non-taxable. Typically better when combat disability is significant."
+            "CRSC restores VA offset as non-taxable compensation. "
+            "Total = full DoD pay + full VA pay. "
+            "Typically better for < 20-year disability retirees."
         )
     else:
         crsc_total = annual_retired_pay
@@ -387,4 +458,5 @@ def compute_concurrent_receipt(
         "crsc_annual_total": round(crsc_total, 2),
         "crsc_notes": crsc_notes,
         "va_annual": round(va_annual, 2),
+        "years_served": years_served,
     }
